@@ -13,6 +13,7 @@ import keiyoushi.network.rateLimit
 import keiyoushi.source.KeiSource
 import keiyoushi.source.SMangaUpdate
 import keiyoushi.utils.asJsoup
+import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.textOrNull
 import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl
@@ -34,6 +35,22 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
     override suspend fun getLatestUpdates(page: Int): MangasPage = parseMangaList(client.get(libraryUrl(page, order = "creation"), Fetch.DOCUMENT))
 
     private val advancedGenrePager = AdvancedGenrePager()
+    private val preferences by getPreferencesLazy()
+    private val knownTagLock = Any()
+
+    private fun rememberTags(tags: List<String>): String? {
+        val clean = tags.map(String::trim).filter(String::isNotBlank)
+        if (clean.isEmpty()) return null
+        synchronized(knownTagLock) {
+            val saved = preferences.getStringSet(KNOWN_TAGS, emptySet()).orEmpty()
+            val updated = (saved + clean).distinctBy(::normalizeGenre).take(2000).toSet()
+            if (updated != saved) preferences.edit().putStringSet(KNOWN_TAGS, updated).apply()
+        }
+        return clean.joinToString(", ")
+    }
+
+    private fun tagsFromDocument(document: Document): String? =
+        rememberTags(document.select("#md-tags-list span.label-info").map { it.text() })
 
     private class CatalogSort : Filter.Select<String>("Orden", arrayOf("Predeterminado", "Popularidad", "Recientes"))
 
@@ -51,8 +68,7 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
         return advancedGenrePager.search(page, "${query.trim()}|$order", rule, { raw ->
             parseMangaList(client.get(libraryUrl(raw, order = order, search = query.trim()), Fetch.DOCUMENT))
         }) { manga ->
-            client.get(baseUrl + manga.url, Fetch.DOCUMENT).asJsoup()
-                .select("#md-tags-list span.label-info").joinToString(", ") { it.text().trim() }
+            tagsFromDocument(client.get(baseUrl + manga.url, Fetch.DOCUMENT).asJsoup())
         }
     }
 
@@ -130,11 +146,7 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
                 ?.text()
                 ?.trim()
                 ?.ifBlank { null }
-        genre =
-            document
-                .select("#md-tags-list span.label-info")
-                .joinToString { it.text().trim() }
-                .ifBlank { null }
+        genre = tagsFromDocument(document)
         author = document.select(".md-badge--author").joinToString { it.text().trim() }.ifBlank { null }
         artist = author
         status = when {
@@ -168,11 +180,19 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
         return pages.mapIndexed { index, imageUrl -> Page(index, imageUrl = imageUrl) }
     }
 
-    override fun getFilterList(data: JsonElement?): FilterList = FilterList(
-        Filter.Header("Escribe las etiquetas exactas de las fichas, separadas por comas."),
-        CatalogSort(),
-        AdvancedGenreMode(),
-        AdvancedIncludeText(),
-        AdvancedExcludeText(),
-    )
+    override fun getFilterList(data: JsonElement?): FilterList {
+        val known = preferences.getStringSet(KNOWN_TAGS, emptySet()).orEmpty()
+        return FilterList(buildList {
+            add(Filter.Header("Las etiquetas se incorporan al consultar fichas. Vuelve a abrir el catálogo para actualizar la lista."))
+            add(CatalogSort())
+            add(AdvancedGenreMode())
+            if (known.isNotEmpty()) add(AdvancedGenreGroup(known.map { it to it }))
+            add(AdvancedIncludeText())
+            add(AdvancedExcludeText())
+        })
+    }
+
+    private companion object {
+        const val KNOWN_TAGS = "advanced_known_tags_v1"
+    }
 }

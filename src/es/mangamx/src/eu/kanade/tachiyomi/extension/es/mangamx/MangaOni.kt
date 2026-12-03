@@ -71,15 +71,21 @@ abstract class MangaOni :
     }
 
     private val advancedGenrePager = AdvancedGenrePager()
+    private val genreMetadataCache by lazy { GenreMetadataCache(preferences) }
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
         val rule = AdvancedGenreRule.from(filters)
+        // The original native single-genre catalog search needs no individual detail requests.
+        if (query.isBlank() && rule.included.size == 1 && rule.excluded.isEmpty() && rule.seed != null) {
+            return searchRaw(page, query, filters, rule.seed)
+        }
         val key = listOf(query, filters.firstInstanceOrNull<StatusFilter>()?.state,
             filters.firstInstanceOrNull<TypeFilter>()?.state, filters.firstInstanceOrNull<AdultContentFilter>()?.state,
             filters.firstInstanceOrNull<SortBy>()?.state, hideNSFWContent()).joinToString("|")
         return advancedGenrePager.search(page, key, rule, { raw -> searchRaw(raw, query, filters, rule.seed) }) { manga ->
-            client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()
+            genreMetadataCache.get(manga.url) ?: client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()
                 .select("div#categ a").joinToString(", ") { it.text() }
+                .also { genreMetadataCache.put(manga.url, it) }
         }
     }
 
@@ -158,6 +164,8 @@ abstract class MangaOni :
                 else -> SManga.UNKNOWN
             }
         }
+
+        details.genre?.let { genreMetadataCache.put(manga.url, it) }
 
         val chapterList = document.select("div#c_list a").map { element ->
             SChapter.create().apply {
