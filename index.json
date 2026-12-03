@@ -11,13 +11,13 @@
         "name": "MangaOni",
         "packageName": "eu.kanade.tachiyomi.extension.es.mangamx",
         "resources": {
-          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangamx-v1.6.4.apk",
-          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/3813b70f69fa7a2abe57398f137499216db06a2d/src/es/mangamx/res/mipmap-xhdpi/ic_launcher.png",
-          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangamx-v1.6.4.jar"
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-37e47e5cd8218d88673216289eef9f00e5ba59fc/tachiyomi-es.mangamx-v1.6.5.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/37e47e5cd8218d88673216289eef9f00e5ba59fc/src/es/mangamx/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-37e47e5cd8218d88673216289eef9f00e5ba59fc/tachiyomi-es.mangamx-v1.6.5.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106004",
-        "versionName": "1.6.4",
+        "versionCode": "106005",
+        "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [
           {
@@ -32,13 +32,13 @@
         "name": "Mangas.in",
         "packageName": "eu.kanade.tachiyomi.extension.es.mangasin",
         "resources": {
-          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangasin-v1.6.7.apk",
-          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/3813b70f69fa7a2abe57398f137499216db06a2d/src/es/mangasin/res/mipmap-xhdpi/ic_launcher.png",
-          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangasin-v1.6.7.jar"
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-37e47e5cd8218d88673216289eef9f00e5ba59fc/tachiyomi-es.mangasin-v1.6.8.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/37e47e5cd8218d88673216289eef9f00e5ba59fc/src/es/mangasin/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-37e47e5cd8218d88673216289eef9f00e5ba59fc/tachiyomi-es.mangasin-v1.6.8.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106007",
-        "versionName": "1.6.7",
+        "versionCode": "106008",
+        "versionName": "1.6.8",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [
           {
@@ -53,13 +53,13 @@
         "name": "TMOHentai (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.es.tmohentaiunoriginal",
         "resources": {
-          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.tmohentaiunoriginal-v1.6.4.apk",
-          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/3813b70f69fa7a2abe57398f137499216db06a2d/src/es/tmohentaiunoriginal/res/mipmap-xhdpi/ic_launcher.png",
-          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.tmohentaiunoriginal-v1.6.4.jar"
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-37e47e5cd8218d88673216289eef9f00e5ba59fc/tachiyomi-es.tmohentaiunoriginal-v1.6.5.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/37e47e5cd8218d88673216289eef9f00e5ba59fc/src/es/tmohentaiunoriginal/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-37e47e5cd8218d88673216289eef9f00e5ba59fc/tachiyomi-es.tmohentaiunoriginal-v1.6.5.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106004",
-        "versionName": "1.6.4",
+        "versionCode": "106005",
+        "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
