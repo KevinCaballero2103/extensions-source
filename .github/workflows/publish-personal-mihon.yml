@@ -1,0 +1,130 @@
+name: Publish personal Mihon repository
+
+on:
+  push:
+    branches:
+      - development/advanced-genre-filters
+    paths:
+      - '.github/workflows/publish-personal-mihon.yml'
+      - '.github/scripts/publish-personal-mihon.py'
+      - 'src/es/mangamx/**'
+      - 'src/es/mangasin/**'
+      - 'src/es/tmohentaiunoriginal/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-mihon-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'KevinCaballero2103/extensions-source' && github.ref == 'refs/heads/development/advanced-genre-filters'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check signing configuration and prepare key
+        env:
+          SIGNING_CONFIG: ${{ secrets.MIHON_SIGNING_CONFIG }}
+        run: |
+          python3 - <<'PY'
+          import os, json, base64
+          from pathlib import Path
+          if not os.environ.get("SIGNING_CONFIG"):
+              raise SystemExit("Add the MIHON_SIGNING_CONFIG repository secret, then rerun this workflow.")
+          c = json.loads(os.environ["SIGNING_CONFIG"])
+          password = c["password"]
+          print("::add-mask::" + password)
+          print("::add-mask::" + c["keystore"])
+          Path("/tmp/mihon-signing.jks").write_bytes(base64.b64decode(c["keystore"], validate=True))
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("ALIAS=mihon\nKEY_STORE_PASSWORD=" + password + "\nKEY_PASSWORD=" + password + "\n")
+          PY
+          chmod 600 /tmp/mihon-signing.jks
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: 25
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: true
+      - name: Prepare release signing
+        run: mv /tmp/mihon-signing.jks signingkey.jks
+      - name: Load only the three extension modules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("settings.gradle.kts")
+          s = p.read_text()
+          old = "\nloadAllIndividualExtensions()\n"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, '\nloadIndividualExtension("es", "mangamx")\nloadIndividualExtension("es", "mangasin")\nloadIndividualExtension("es", "tmohentaiunoriginal")\n'))
+          PY
+      - name: Format Kotlin with the upstream Spotless rules
+        run: |
+          ./gradlew :src:es:mangamx:spotlessApply :src:es:mangasin:spotlessApply :src:es:tmohentaiunoriginal:spotlessApply
+          git diff -- src/es/mangamx src/es/mangasin src/es/tmohentaiunoriginal > advanced-genres-format.patch
+      - name: Compile and lint the three extensions
+        run: |
+          ./gradlew :src:es:mangamx:assembleRelease :src:es:mangamx:lintRelease :src:es:mangasin:assembleRelease :src:es:mangasin:lintRelease :src:es:tmohentaiunoriginal:assembleRelease :src:es:tmohentaiunoriginal:lintRelease
+      - name: Collect and verify signed extensions
+        run: |
+          python -m pip install 'protobuf>=7.35.1'
+          python .github/scripts/publish-personal-mihon.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-mihon-repository
+          path: personal-output/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove key
+        if: always()
+        run: rm -f signingkey.jks /tmp/mihon-signing.jks
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-mihon-repository
+          path: output
+      - name: Verify repository signing identity and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: mihon-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir repository
+          cd repository
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git config http.extraheader "AUTHORIZATION: basic $auth"
+          if git ls-remote --exit-code --heads origin repo; then
+            git fetch origin repo
+            git checkout -b repo FETCH_HEAD
+            python -c 'import json; from pathlib import Path; a=json.loads(Path("index.json").read_text()); b=json.loads(Path("../output/index.json").read_text()); assert a["signingKey"] == b["signingKey"], "Signing key changed; publication refused"'
+          else
+            git checkout --orphan repo
+          fi
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mihon filters ${TAG:0:18}" --draft
+          fi
+          gh release upload "$TAG" ../output/assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          cp ../output/index.pb ../output/index.json .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.pb index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish signed Mihon extension index"
+            git push origin repo
+          fi
