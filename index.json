@@ -11,13 +11,13 @@
         "name": "MangaOni",
         "packageName": "eu.kanade.tachiyomi.extension.es.mangamx",
         "resources": {
-          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-e43df84a202ee71cbad776192295ae07359298d3/tachiyomi-es.mangamx-v1.6.3.apk",
-          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/e43df84a202ee71cbad776192295ae07359298d3/src/es/mangamx/res/mipmap-xhdpi/ic_launcher.png",
-          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-e43df84a202ee71cbad776192295ae07359298d3/tachiyomi-es.mangamx-v1.6.3.jar"
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangamx-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/3813b70f69fa7a2abe57398f137499216db06a2d/src/es/mangamx/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangamx-v1.6.4.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106003",
-        "versionName": "1.6.3",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [
           {
@@ -32,9 +32,9 @@
         "name": "Mangas.in",
         "packageName": "eu.kanade.tachiyomi.extension.es.mangasin",
         "resources": {
-          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-e43df84a202ee71cbad776192295ae07359298d3/tachiyomi-es.mangasin-v1.6.7.apk",
-          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/e43df84a202ee71cbad776192295ae07359298d3/src/es/mangasin/res/mipmap-xhdpi/ic_launcher.png",
-          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-e43df84a202ee71cbad776192295ae07359298d3/tachiyomi-es.mangasin-v1.6.7.jar"
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangasin-v1.6.7.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/3813b70f69fa7a2abe57398f137499216db06a2d/src/es/mangasin/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.mangasin-v1.6.7.jar"
         },
         "extensionLib": "1.6",
         "versionCode": "106007",
@@ -53,9 +53,9 @@
         "name": "TMOHentai (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.es.tmohentaiunoriginal",
         "resources": {
-          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-e43df84a202ee71cbad776192295ae07359298d3/tachiyomi-es.tmohentaiunoriginal-v1.6.4.apk",
-          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/e43df84a202ee71cbad776192295ae07359298d3/src/es/tmohentaiunoriginal/res/mipmap-xhdpi/ic_launcher.png",
-          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-e43df84a202ee71cbad776192295ae07359298d3/tachiyomi-es.tmohentaiunoriginal-v1.6.4.jar"
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.tmohentaiunoriginal-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/3813b70f69fa7a2abe57398f137499216db06a2d/src/es/tmohentaiunoriginal/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-3813b70f69fa7a2abe57398f137499216db06a2d/tachiyomi-es.tmohentaiunoriginal-v1.6.4.jar"
         },
         "extensionLib": "1.6",
         "versionCode": "106004",
