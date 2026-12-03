@@ -71,6 +71,8 @@ abstract class MangaOni :
     }
 
     private val advancedGenrePager = AdvancedGenrePager()
+    private val nativeGenreUnion = NativeGenreUnion()
+    private class FastUnionFilter : Filter.CheckBox("Modo rápido O (orden aproximado entre géneros)", true)
     private val genreMetadataCache by lazy { GenreMetadataCache(preferences) }
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
@@ -79,10 +81,20 @@ abstract class MangaOni :
         if (query.isBlank() && rule.included.size == 1 && rule.excluded.isEmpty() && rule.seed != null) {
             return searchRaw(page, query, filters, rule.seed)
         }
-        val key = listOf(query, filters.firstInstanceOrNull<StatusFilter>()?.state,
+        val seeds = filters.firstInstanceOrNull<AdvancedGenreGroup>()?.state.orEmpty()
+            .filter { it.state == Filter.TriState.STATE_INCLUDE }.map { it.value }
+        val useUnion = query.isBlank() && rule.any && seeds.size in 2..4 &&
+            filters.firstInstanceOrNull<FastUnionFilter>()?.state == true
+        val key = listOf(query, useUnion, filters.firstInstanceOrNull<StatusFilter>()?.state,
             filters.firstInstanceOrNull<TypeFilter>()?.state, filters.firstInstanceOrNull<AdultContentFilter>()?.state,
             filters.firstInstanceOrNull<SortBy>()?.state, hideNSFWContent()).joinToString("|")
-        return advancedGenrePager.search(page, key, rule, { raw -> searchRaw(raw, query, filters, rule.seed) }) { manga ->
+        // Native union proves inclusion; only exclusions need metadata. Use the same pager
+        // to skip empty union pages, without treating a genre ID as a complete tag list.
+        val checkRule = if (useUnion) rule.copy(included = emptySet()) else rule
+        return advancedGenrePager.search(page, "$key|$rule", checkRule, { raw ->
+            if (useUnion) nativeGenreUnion.fetch(raw, "$key|$rule", seeds) { p, seed -> searchRaw(p, query, filters, seed) }
+            else searchRaw(raw, query, filters, rule.seed)
+        }, scanEmpty = useUnion) { manga ->
             genreMetadataCache.get(manga.url) ?: client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()
                 .select("div#categ a").joinToString(", ") { it.text() }
                 .also { genreMetadataCache.put(manga.url, it) }
@@ -202,6 +214,8 @@ abstract class MangaOni :
             StatusFilter(),
             TypeFilter(),
             AdvancedGenreMode(),
+            FastUnionFilter(),
+            Filter.Header("Modo rápido O: 2 a 4 géneros; se conserva el orden dentro de cada grupo."),
             AdvancedGenreGroup(mangaOniGenreOptions),
         )
 

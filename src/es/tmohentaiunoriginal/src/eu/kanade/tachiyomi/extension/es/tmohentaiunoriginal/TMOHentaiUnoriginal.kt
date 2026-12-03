@@ -36,6 +36,7 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
 
     private val advancedGenrePager = AdvancedGenrePager()
     private val preferences by getPreferencesLazy()
+    private val genreMetadataCache by lazy { GenreMetadataCache(preferences) }
     private val knownTagLock = Any()
 
     private fun rememberTags(tags: List<String>): String? {
@@ -68,7 +69,8 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
         return advancedGenrePager.search(page, "${query.trim()}|$order", rule, { raw ->
             parseMangaList(client.get(libraryUrl(raw, order = order, search = query.trim()), Fetch.DOCUMENT))
         }) { manga ->
-            tagsFromDocument(client.get(baseUrl + manga.url, Fetch.DOCUMENT).asJsoup())
+            genreMetadataCache.get(manga.url) ?: tagsFromDocument(client.get(baseUrl + manga.url, Fetch.DOCUMENT).asJsoup())
+                ?.also { genreMetadataCache.put(manga.url, it) }
         }
     }
 
@@ -147,6 +149,8 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
                 ?.trim()
                 ?.ifBlank { null }
         genre = tagsFromDocument(document)
+        val detailUrl = document.location().toHttpUrl()
+        if (detailUrl.host == baseUrl.toHttpUrl().host) genre?.let { genreMetadataCache.put(detailUrl.encodedPath, it) }
         author = document.select(".md-badge--author").joinToString { it.text().trim() }.ifBlank { null }
         artist = author
         status = when {

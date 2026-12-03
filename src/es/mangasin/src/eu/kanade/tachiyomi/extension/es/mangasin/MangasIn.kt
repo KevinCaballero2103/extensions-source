@@ -15,6 +15,7 @@ import keiyoushi.lib.synchrony.Deobfuscator
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.network.rateLimit
+import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.cryptoJsDecrypt
 import keiyoushi.utils.decodeHex
 import keiyoushi.utils.parseAs
@@ -58,6 +59,8 @@ abstract class MangasIn : MMRCMS() {
     }
 
     private val advancedGenrePager = AdvancedGenrePager()
+    private val genreMetadataCache by lazy { GenreMetadataCache(preferences) }
+    private val preferences by getPreferencesLazy()
 
     override fun getFilterList(data: JsonElement?): FilterList {
         val categories = data?.parseAs<FilterData>()?.categories.orEmpty()
@@ -78,14 +81,17 @@ abstract class MangasIn : MMRCMS() {
         val rule = AdvancedGenreRule.from(filters)
         val key = searchMangaUrl(1, query, filters)
         return advancedGenrePager.search(page, key, rule, { raw -> super.getSearchMangaList(raw, query, filters) }) { manga ->
-            val document = client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()
-            mangaDetailsParse(document).genre
+            genreMetadataCache.get(manga.url) ?: mangaDetailsParse(client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()).genre
+                ?.also { genreMetadataCache.put(manga.url, it) }
         }
     }
 
     override fun searchMangaUrl(page: Int, query: String, filters: FilterList): String {
         if (query.isEmpty()) {
-            return super.searchMangaUrl(page, query, filters)
+            val url = super.searchMangaUrl(page, query, filters).toHttpUrl().newBuilder()
+            // MMRCMS retrieves these IDs from actual category links (cat=...).
+            AdvancedGenreRule.from(filters).seed?.let { url.setQueryParameter("cat", it) }
+            return url.build().toString()
         }
 
         // Site's minimum: 3 bytes of the trimmed query
@@ -117,6 +123,10 @@ abstract class MangasIn : MMRCMS() {
     }
 
     override fun mangaDetailsParse(document: Document) = super.mangaDetailsParse(document).apply {
+        val url = document.location().toHttpUrlOrNull()
+        if (url != null && url.host == baseUrl.toHttpUrl().host) {
+            genre?.let { genreMetadataCache.put(url.encodedPath, it) }
+        }
         status = when (document.selectFirst("div.manga-name span.label")?.text()?.lowercase()) {
             in detailStatusComplete -> SManga.COMPLETED
             in detailStatusOngoing -> SManga.ONGOING

@@ -67,8 +67,8 @@ internal class AdvancedGenrePager {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 256
     }
 
-    suspend fun search(page: Int, key: String, rule: AdvancedGenreRule, fetch: suspend (Int) -> MangasPage, tags: suspend (SManga) -> String?): MangasPage = mutex.withLock {
-        if (!rule.active) {
+    suspend fun search(page: Int, key: String, rule: AdvancedGenreRule, fetch: suspend (Int) -> MangasPage, scanEmpty: Boolean = false, tags: suspend (SManga) -> String?): MangasPage = mutex.withLock {
+        if (!rule.active && !scanEmpty) {
             sessionKey = null
             pending = null
             starts.clear()
@@ -92,7 +92,8 @@ internal class AdvancedGenrePager {
             pending = page to raw
             val result = fetch(raw)
             val matches = mutableListOf<SManga>()
-            for (chunk in result.mangas.distinctBy { it.url }.chunked(MAX_PARALLEL)) {
+            if (!rule.active) matches.addAll(result.mangas.distinctBy { it.url })
+            else for (chunk in result.mangas.distinctBy { it.url }.chunked(MAX_PARALLEL)) {
                 // Read the session LRU under the pager lock, never from concurrent children.
                 val known = chunk.map { manga -> manga.genre?.takeIf { it.isNotBlank() } ?: tagCache[manga.url] }
                 val resolved = coroutineScope {

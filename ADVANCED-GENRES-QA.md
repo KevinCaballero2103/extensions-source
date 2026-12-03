@@ -20,3 +20,10 @@ Base: 5582de79d8aefcc287371fe28ab455d0dd93e54c. Rama experimental, no instalar t
 - MangaOni detail metadata requests now use structured concurrency, at most three concurrent requests, preserving catalog order and exact matching. Session cache accessed only on the parent coroutine. Existing persistent cache retained.
 - Sparse searches automatically scan up to 8 pages or until a 40-second soft budget between pages, and resume from the next raw page on retry. True empty final pages retain Mihon's native no-results handling. A request in progress can exceed the soft budget; no unlimited crawl or server access workaround. Other two extensions unchanged.
 - Actual throughput, current site filtering capabilities and device behavior still require QA; do not claim a measured speedup.
+
+## Native-first follow-up (Zonatmo reference)
+- Zonatmo's verified source sends genres[] to its own listing API; no equivalent multi-genre endpoint verified for these three sites. Public MangaOni directory visible, parameterized pages and Mangas.in category page inaccessible to web verification.
+- MangaOni: native OR union of 2–4 selected category feeds, on by default and visibly configurable; per-feed order, interleaved, not global sort. Pure inclusion requires no detail requests; with exclusions verify metadata. Other cases use existing exact filters. Deduplicate URLs and stop exhausted feeds.
+- Mangas.in: use existing MMRCMS cat parameter only with known selected category IDs; verify full genres locally; retain Cloudflare protections and rate limit. Add persistent cache.
+- TMOHentai: no verified native tag API; reuse locally verified metadata in persistent cache; keep progressive known-tag list and rate limit.
+- All three: bounded sparse-page continuation; no claim of measured performance or live native union validation until device test.

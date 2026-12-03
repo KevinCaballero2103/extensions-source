@@ -4,10 +4,15 @@ import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.SManga
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.time.TimeSource
 
 internal class AdvancedGenreOption(name: String, val value: String) : Filter.TriState(name)
 internal class AdvancedGenreGroup(options: List<Pair<String, String>>) : Filter.Group<AdvancedGenreOption>(
@@ -46,8 +51,14 @@ internal data class AdvancedGenreRule(val included: Set<String>, val excluded: S
     }
 }
 
-/** Sequential catalog pagination. No silent truncation when a sparse filter has no matches. */
+/** Bounded parallel metadata checks, preserving the catalog's order and retry cursor. */
 internal class AdvancedGenrePager {
+    private companion object {
+        const val MAX_PARALLEL = 1
+        const val MAX_EMPTY_PAGES = 8
+        const val SCAN_BUDGET_SECONDS = 40
+    }
+
     private val mutex = Mutex()
     private var sessionKey: String? = null
     private val starts = mutableMapOf(1 to 1)
@@ -56,8 +67,8 @@ internal class AdvancedGenrePager {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 256
     }
 
-    suspend fun search(page: Int, key: String, rule: AdvancedGenreRule, fetch: suspend (Int) -> MangasPage, tags: suspend (SManga) -> String?): MangasPage = mutex.withLock {
-        if (!rule.active) {
+    suspend fun search(page: Int, key: String, rule: AdvancedGenreRule, fetch: suspend (Int) -> MangasPage, scanEmpty: Boolean = false, tags: suspend (SManga) -> String?): MangasPage = mutex.withLock {
+        if (!rule.active && !scanEmpty) {
             sessionKey = null
             pending = null
             starts.clear()
@@ -74,13 +85,28 @@ internal class AdvancedGenrePager {
             tagCache.clear()
         }
         var raw = if (retry) pending!!.second else starts[page] ?: throw IllegalStateException("Vuelve a aplicar los filtros desde la primera página.")
-        repeat(3) {
+        val started = TimeSource.Monotonic.markNow()
+        var scanned = 0
+        while (true) {
+            // Keep the cursor on the current raw page until its checks finish.
+            pending = page to raw
             val result = fetch(raw)
             val matches = mutableListOf<SManga>()
-            for (manga in result.mangas.distinctBy { it.url }) {
-                val genre = manga.genre?.takeIf { it.isNotBlank() } ?: tagCache[manga.url] ?: tags(manga)?.takeIf { it.isNotBlank() }?.also { tagCache[manga.url] = it }
-                if (rule.matches(genre)) matches += manga
+            if (!rule.active) matches.addAll(result.mangas.distinctBy { it.url })
+            else for (chunk in result.mangas.distinctBy { it.url }.chunked(MAX_PARALLEL)) {
+                // Read the session LRU under the pager lock, never from concurrent children.
+                val known = chunk.map { manga -> manga.genre?.takeIf { it.isNotBlank() } ?: tagCache[manga.url] }
+                val resolved = coroutineScope {
+                    chunk.mapIndexed { i, manga ->
+                        async { known[i] ?: tags(manga)?.takeIf { it.isNotBlank() } }
+                    }.awaitAll()
+                }
+                chunk.zip(resolved).forEach { (manga, genre) ->
+                    if (genre != null) tagCache[manga.url] = genre
+                    if (rule.matches(genre)) matches += manga
+                }
             }
+            scanned++
             if (matches.isNotEmpty() || !result.hasNextPage) {
                 pending = null
                 starts[page + 1] = raw + 1
@@ -88,7 +114,13 @@ internal class AdvancedGenrePager {
             }
             raw++
             pending = page to raw
+            // Mihon rejects empty pages even if hasNextPage is true. Keep scanning
+            // within a bounded budget, then allow the same logical page to resume.
+            if (scanned >= MAX_EMPTY_PAGES || started.elapsedNow().inWholeSeconds >= SCAN_BUDGET_SECONDS) {
+                throw IOException("Aún no hay coincidencias. Pulsa Reintentar para continuar desde la siguiente página del catálogo.")
+            }
         }
-        throw IllegalStateException("Sin coincidencias en estas 3 páginas. Reintenta para revisar las siguientes o ajusta los géneros.")
+        @Suppress("UNREACHABLE_CODE")
+        error("Unreachable")
     }
 }
