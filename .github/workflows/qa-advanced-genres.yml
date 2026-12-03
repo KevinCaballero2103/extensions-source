@@ -46,6 +46,10 @@ jobs:
           assert s.count(old) == 1
           p.write_text(s.replace(old, '\nloadIndividualExtension("es", "mangamx")\nloadIndividualExtension("es", "mangasin")\nloadIndividualExtension("es", "tmohentaiunoriginal")\n'))
           PY
+      - name: Format Kotlin with the upstream Spotless rules
+        run: |
+          ./gradlew :src:es:mangamx:spotlessApply :src:es:mangasin:spotlessApply :src:es:tmohentaiunoriginal:spotlessApply
+          git diff -- src/es/mangamx src/es/mangasin src/es/tmohentaiunoriginal > advanced-genres-format.patch
       - name: Compile and lint the three extensions
         run: |
           ./gradlew :src:es:mangamx:assembleRelease :src:es:mangamx:lintRelease :src:es:mangasin:assembleRelease :src:es:mangasin:lintRelease :src:es:tmohentaiunoriginal:assembleRelease :src:es:tmohentaiunoriginal:lintRelease
@@ -59,5 +63,6 @@ jobs:
             src/es/mangamx/build/keiyoushi-source-info.json
             src/es/mangasin/build/keiyoushi-source-info.json
             src/es/tmohentaiunoriginal/build/keiyoushi-source-info.json
+            advanced-genres-format.patch
           if-no-files-found: error
           retention-days: 7
