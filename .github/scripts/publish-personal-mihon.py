@@ -1,5 +1,6 @@
 """Build a three-extension protobuf index from verified, signed release outputs."""
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -20,6 +21,12 @@ release = f"https://github.com/{repo}/releases/download/mihon-{sha}"
 sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
 signers = sorted(sdk.glob("build-tools/*/apksigner"), key=lambda p: tuple(int(n) for n in re.findall(r"\d+", p.parent.name)))
 assert signers, "No Android apksigner"
+# Compare with the actual keystore certificate, not just the APKs with each other.
+certificate = subprocess.check_output([
+    "keytool", "-exportcert", "-keystore", str(root / "signingkey.jks"),
+    "-alias", os.environ["ALIAS"], "-storepass:env", "KEY_STORE_PASSWORD",
+])
+expected_fingerprint = hashlib.sha256(certificate).hexdigest()
 signatures = set()
 extensions = []
 for slug in ("mangamx", "mangasin", "tmohentaiunoriginal"):
@@ -30,9 +37,21 @@ for slug in ("mangamx", "mangasin", "tmohentaiunoriginal"):
     assert len(apks) == 1 and len(jars) == 1, f"Unexpected release outputs: {slug}"
     apk, jar = apks[0], jars[0]
     verified = subprocess.check_output([str(signers[-1]), "verify", "--print-certs", str(apk)], text=True)
-    fingerprints = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})", verified)
-    assert len(fingerprints) == 1, f"Invalid signer: {slug}"
-    signatures.add(fingerprints[0].lower())
+    # Build-tools 37 prints e.g. "V2 Signer: certificate SHA-256 digest:".
+    # Older releases use "Signer #1 certificate SHA-256 digest:".
+    # Multiple schemes may repeat the same certificate; reject any different key.
+    fingerprints = {
+        value.replace(":", "").lower()
+        for value in re.findall(
+            r"^[^\r\n]*\bSigner\b[^\r\n]*?\bcertificate SHA-256 digest:[ \t]*([0-9a-fA-F:]+)[ \t]*$",
+            verified, re.MULTILINE | re.IGNORECASE,
+        )
+    }
+    if fingerprints != {expected_fingerprint}:
+        print(verified)
+        raise ValueError(f"Unexpected APK signer for {slug}: {sorted(fingerprints)}; expected {expected_fingerprint}")
+    signatures.update(fingerprints)
+    print(f"{slug}: signature verified against the configured signing certificate")
     for file in (apk, jar):
         assert not (assets / file.name).exists(), f"Duplicate asset: {file.name}"
         shutil.copy2(file, assets / file.name)
