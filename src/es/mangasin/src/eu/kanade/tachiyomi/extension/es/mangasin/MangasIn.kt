@@ -1,8 +1,10 @@
 package eu.kanade.tachiyomi.extension.es.mangasin
 
 import android.util.Base64
+import eu.kanade.tachiyomi.multisrc.mmrcms.FilterData
 import eu.kanade.tachiyomi.multisrc.mmrcms.MMRCMS
 import eu.kanade.tachiyomi.multisrc.mmrcms.SuggestionDto
+import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -19,6 +21,8 @@ import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParseDateTime
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import keiyoushi.utils.asJsoup
+import kotlinx.serialization.json.JsonElement
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import org.jsoup.nodes.Document
@@ -53,6 +57,32 @@ abstract class MangasIn : MMRCMS() {
         return MangasPage(manga, hasNextPage)
     }
 
+    private val advancedGenrePager = AdvancedGenrePager()
+
+    override fun getFilterList(data: JsonElement?): FilterList {
+        val categories = data?.parseAs<FilterData>()?.categories.orEmpty()
+        val original = super.getFilterList(data).filterNot {
+            it is Filter.Header || it.name == intl["category_filter_title"]
+        }
+        return FilterList(buildList {
+            add(Filter.Header("Los géneros se comprueban en las fichas; los otros filtros no se aplican al buscar por título."))
+            addAll(original)
+            add(AdvancedGenreMode())
+            if (categories.isNotEmpty()) add(AdvancedGenreGroup(categories))
+            add(AdvancedIncludeText())
+            add(AdvancedExcludeText())
+        })
+    }
+
+    override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
+        val rule = AdvancedGenreRule.from(filters)
+        val key = searchMangaUrl(1, query, filters)
+        return advancedGenrePager.search(page, key, rule, { raw -> super.getSearchMangaList(raw, query, filters) }) { manga ->
+            val document = client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()
+            mangaDetailsParse(document).genre
+        }
+    }
+
     override fun searchMangaUrl(page: Int, query: String, filters: FilterList): String {
         if (query.isEmpty()) {
             return super.searchMangaUrl(page, query, filters)
@@ -75,7 +105,15 @@ abstract class MangasIn : MMRCMS() {
             return super.searchMangaParse(response, page)
         }
 
-        return parseSearchDirectory(response.parseAs<List<SuggestionDto>>(), page)
+        val suggestions = response.parseAs<List<SuggestionDto>>()
+        val mangas = suggestions.drop((page - 1) * 24).take(24).map {
+            SManga.create().apply {
+                url = "/$itemPath/${it.data}"
+                title = it.value
+                thumbnail_url = guessCover(url, null)
+            }
+        }
+        return MangasPage(mangas, page * 24 < suggestions.size)
     }
 
     override fun mangaDetailsParse(document: Document) = super.mangaDetailsParse(document).apply {

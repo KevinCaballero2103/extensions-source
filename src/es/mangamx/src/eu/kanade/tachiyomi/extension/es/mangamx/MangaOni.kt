@@ -70,7 +70,20 @@ abstract class MangaOni :
         return MangasPage(mangas, hasNextPage)
     }
 
+    private val advancedGenrePager = AdvancedGenrePager()
+
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
+        val rule = AdvancedGenreRule.from(filters)
+        val key = listOf(query, filters.firstInstanceOrNull<StatusFilter>()?.state,
+            filters.firstInstanceOrNull<TypeFilter>()?.state, filters.firstInstanceOrNull<AdultContentFilter>()?.state,
+            filters.firstInstanceOrNull<SortBy>()?.state, hideNSFWContent()).joinToString("|")
+        return advancedGenrePager.search(page, key, rule, { raw -> searchRaw(raw, query, filters, rule.seed) }) { manga ->
+            client.get(getMangaUrl(manga), Fetch.DOCUMENT).asJsoup()
+                .select("div#categ a").joinToString(", ") { it.text() }
+        }
+    }
+
+    private suspend fun searchRaw(page: Int, query: String, filters: FilterList, seed: String?): MangasPage {
         val uri = Uri.parse("$baseUrl/${if (query.isNotBlank()) "buscar" else "directorio"}").buildUpon()
 
         if (query.isNotBlank()) {
@@ -82,7 +95,7 @@ abstract class MangaOni :
 
             filters.firstInstanceOrNull<StatusFilter>()?.let { uri.appendQueryParameter("estado", it.toUriPart()) }
             filters.firstInstanceOrNull<TypeFilter>()?.let { uri.appendQueryParameter("tipo", it.toUriPart()) }
-            filters.firstInstanceOrNull<GenreFilter>()?.let { uri.appendQueryParameter("genero", it.toUriPart()) }
+            uri.appendQueryParameter("genero", seed ?: "false")
             filters.firstInstanceOrNull<SortBy>()?.let {
                 uri.appendQueryParameter("filtro", it.toUriPart())
                 uri.appendQueryParameter("orden", if (it.state?.ascending == true) "asc" else "desc")
@@ -175,12 +188,13 @@ abstract class MangaOni :
 
     override fun getFilterList(data: JsonElement?): FilterList {
         val filterList = mutableListOf(
-            Filter.Header("NOTA: Se ignoran si se usa el buscador"),
+            Filter.Header("Por título se aplican géneros, no los demás filtros"),
             Filter.Separator(),
             SortBy(),
             StatusFilter(),
             TypeFilter(),
-            GenreFilter(),
+            AdvancedGenreMode(),
+            AdvancedGenreGroup(mangaOniGenreOptions),
         )
 
         if (!hideNSFWContent()) {

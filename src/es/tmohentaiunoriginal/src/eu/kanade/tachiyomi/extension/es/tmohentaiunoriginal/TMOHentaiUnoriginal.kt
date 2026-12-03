@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension.es.tmohentaiunoriginal
 
+import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -32,11 +33,28 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
 
     override suspend fun getLatestUpdates(page: Int): MangasPage = parseMangaList(client.get(libraryUrl(page, order = "creation"), Fetch.DOCUMENT))
 
+    private val advancedGenrePager = AdvancedGenrePager()
+
+    private class CatalogSort : Filter.Select<String>("Orden", arrayOf("Predeterminado", "Popularidad", "Recientes"))
+
     override suspend fun getSearchMangaList(
         page: Int,
         query: String,
         filters: FilterList,
-    ): MangasPage = parseMangaList(client.get(libraryUrl(page, search = query.trim()), Fetch.DOCUMENT))
+    ): MangasPage {
+        val rule = AdvancedGenreRule.from(filters)
+        val order = when (filters.filterIsInstance<CatalogSort>().firstOrNull()?.state) {
+            1 -> "likes_count"
+            2 -> "creation"
+            else -> null
+        }
+        return advancedGenrePager.search(page, "${query.trim()}|$order", rule, { raw ->
+            parseMangaList(client.get(libraryUrl(raw, order = order, search = query.trim()), Fetch.DOCUMENT))
+        }) { manga ->
+            client.get(baseUrl + manga.url, Fetch.DOCUMENT).asJsoup()
+                .select("#md-tags-list span.label-info").joinToString(", ") { it.text().trim() }
+        }
+    }
 
     private fun libraryUrl(
         page: Int,
@@ -150,5 +168,11 @@ abstract class TMOHentaiUnoriginal : KeiSource() {
         return pages.mapIndexed { index, imageUrl -> Page(index, imageUrl = imageUrl) }
     }
 
-    override fun getFilterList(data: JsonElement?): FilterList = FilterList()
+    override fun getFilterList(data: JsonElement?): FilterList = FilterList(
+        Filter.Header("Escribe las etiquetas exactas de las fichas, separadas por comas."),
+        CatalogSort(),
+        AdvancedGenreMode(),
+        AdvancedIncludeText(),
+        AdvancedExcludeText(),
+    )
 }
