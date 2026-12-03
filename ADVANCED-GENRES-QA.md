@@ -14,3 +14,9 @@ Base: 5582de79d8aefcc287371fe28ab455d0dd93e54c. Rama experimental, no instalar t
 - TMOHentai (unoriginal): selectable tags learned from normally visited detail pages and search checks, persisted locally. Not a complete server taxonomy; text fields remain for unseen tags. Reopen catalog to refresh the menu. No new network requests merely to discover tags.
 - Mangas.in: user reports Cloudflare challenge; no access-control changes. First test ordinary access in built-in WebView and compare unfiltered browsing with filtered search.
 - Follow-up changes need CI compilation and on-device confirmation before marking them validated.
+
+## MangaOni latency / sparse page fix (device report: ~60 seconds per batch)
+- Mihon SourcePagingSource (6770b88) rejects empty lists regardless of hasNextPage; do not return empty pages with a continuation as a workaround.
+- MangaOni detail metadata requests now use structured concurrency, at most three concurrent requests, preserving catalog order and exact matching. Session cache accessed only on the parent coroutine. Existing persistent cache retained.
+- Sparse searches automatically scan up to 8 pages or until a 40-second soft budget between pages, and resume from the next raw page on retry. True empty final pages retain Mihon's native no-results handling. A request in progress can exceed the soft budget; no unlimited crawl or server access workaround. Other two extensions unchanged.
+- Actual throughput, current site filtering capabilities and device behavior still require QA; do not claim a measured speedup.
