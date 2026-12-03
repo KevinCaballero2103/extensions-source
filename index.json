@@ -1,0 +1,75 @@
+{
+  "name": "Filtros avanzados",
+  "badgeLabel": "FILT",
+  "signingKey": "9f932cd4cd6255459596f6398469c88b1c122fbd8bc78e9ba87b5d56e3c27071",
+  "contact": {
+    "website": "https://github.com/KevinCaballero2103/extensions-source"
+  },
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "MangaOni",
+        "packageName": "eu.kanade.tachiyomi.extension.es.mangamx",
+        "resources": {
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-095f08b0851f74e9642e318391c437def8620dca/tachiyomi-es.mangamx-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/095f08b0851f74e9642e318391c437def8620dca/src/es/mangamx/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-095f08b0851f74e9642e318391c437def8620dca/tachiyomi-es.mangamx-v1.6.2.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": "2202687009511923782",
+            "name": "MangaOni",
+            "language": "es",
+            "homeUrl": "https://manga-oni.com"
+          }
+        ]
+      },
+      {
+        "name": "Mangas.in",
+        "packageName": "eu.kanade.tachiyomi.extension.es.mangasin",
+        "resources": {
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-095f08b0851f74e9642e318391c437def8620dca/tachiyomi-es.mangasin-v1.6.7.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/095f08b0851f74e9642e318391c437def8620dca/src/es/mangasin/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-095f08b0851f74e9642e318391c437def8620dca/tachiyomi-es.mangasin-v1.6.7.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": "3344386250058668105",
+            "name": "Mangas.in",
+            "language": "es",
+            "homeUrl": "https://m440.in"
+          }
+        ]
+      },
+      {
+        "name": "TMOHentai (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.es.tmohentaiunoriginal",
+        "resources": {
+          "apkUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-095f08b0851f74e9642e318391c437def8620dca/tachiyomi-es.tmohentaiunoriginal-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/KevinCaballero2103/extensions-source/095f08b0851f74e9642e318391c437def8620dca/src/es/tmohentaiunoriginal/res/mipmap-xhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/KevinCaballero2103/extensions-source/releases/download/mihon-095f08b0851f74e9642e318391c437def8620dca/tachiyomi-es.tmohentaiunoriginal-v1.6.3.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6465093267346907024",
+            "name": "TMOHentai (unoriginal)",
+            "language": "es",
+            "homeUrl": "https://tmohentai.app"
+          }
+        ]
+      }
+    ]
+  }
+}
